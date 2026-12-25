@@ -4,60 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Verifikasi Harian Logbook PTFI</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef2f0;--card:#fff;--ink:#14261f;--mut:#5b6e66;--line:#cfdad5;--acc:#0b6b50;--warn:#a33b12;--warnbg:#fdeee6;--ok:#e3f3ea}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a16;--card:#17251f;--ink:#e5efea;--mut:#98ada4;--line:#2d423a;--acc:#4cc79c;--warn:#ff9d73;--warnbg:#3a2117;--ok:#17392c}}
+:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--ink:#132238;--mut:#64748b;--line:#e3e8ef;--nav:#0f2a47;--acc:#1d5fa7;--warn:#b45309;--warnbg:#fef3e2;--ok:#e8f5ee;--c2:#2a9d8f;--c3:#e9a23b;--c4:#8b6fc0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c1420;--card:#141f2f;--ink:#e6edf6;--mut:#93a4bb;--line:#26354a;--nav:#09101a;--acc:#5b9bdf;--warn:#f5b35c;--warnbg:#38290f;--ok:#14342a}}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px Barlow,system-ui,sans-serif}
-h1{font:600 26px 'Barlow Semi Condensed',sans-serif;margin:0}
-h2{font:600 18px 'Barlow Semi Condensed',sans-serif;margin:20px 0 8px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
-button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
-button{cursor:pointer}
-#status{color:var(--mut)}
-#days{display:flex;gap:3px;overflow-x:auto;padding-bottom:6px}
-.day{flex:0 0 44px;height:96px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:4px}
-.day i{width:18px;background:var(--acc);border-radius:2px}
-.day.flag{background:var(--warnbg)}
-.day.on{outline:3px solid var(--acc);outline-offset:-3px}
-#sum{display:flex;flex-wrap:wrap;gap:24px;background:var(--card);border-left:6px solid var(--acc);padding:12px 16px}
-#sum b{display:block;font:600 24px 'Barlow Semi Condensed',sans-serif}
-.wrap{overflow-x:auto;background:var(--card)}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mut);font-weight:500}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--nav);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+h1{font-size:18px;margin:0;font-weight:600}
+h2{font-size:14px;margin:0 0 14px;font-weight:600}
+main{max-width:1440px;margin:auto;padding:20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+button{cursor:pointer;font-weight:500}
+.tab{background:transparent;color:#fff;border-color:#ffffff40}
+.tab.on{background:#fff;color:#0f2a47}
+#status{color:var(--mut);margin-left:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px;min-width:0}
+#title{font-size:20px;margin:20px 0 0}
+#sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+#sum div{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:10px;padding:14px 16px;color:var(--mut)}
+#sum b{display:block;font-size:26px;color:var(--ink)}
+#limit{margin-top:16px;background:var(--warnbg);padding:12px 16px;border-radius:8px}
+#limit:empty{display:none}
+#days{display:flex;gap:4px;overflow-x:auto}
+.day{flex:1 0 30px;height:170px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding:4px 0;border:0;background:none;color:var(--mut)}
+.day i{width:65%;max-width:26px;background:var(--acc);opacity:.35;border-radius:4px 4px 0 0}
+.day.flag i{background:var(--c3)}
+.day.on{color:var(--ink);font-weight:700}
+.day.on i{opacity:1}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.row{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:10px;align-items:center;margin:9px 0}
+.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:10px;background:var(--line);border-radius:5px}
+.track i{display:block;height:100%;background:var(--acc);border-radius:5px}
+#fac{display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.donut{width:150px;height:150px;border-radius:50%;-webkit-mask:radial-gradient(circle,#0000 58%,#000 59%);mask:radial-gradient(circle,#0000 58%,#000 59%)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+.key div{margin:6px 0}
+.wrap{overflow:auto;max-height:65vh;margin-top:12px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);color:var(--mut);font-weight:600;font-size:12px}
 .n{text-align:right}
 tr.flag{background:var(--warnbg)}
 tr.done{background:var(--ok)}
-.msg{color:var(--warn);font-size:13px;white-space:normal;min-width:180px}
-input[type=checkbox]{width:18px;height:18px}
-.tab.on{background:var(--acc);color:var(--card);font-weight:600}
+.msg{color:var(--warn);white-space:normal;min-width:180px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--ok)}
+.pill.no{background:var(--warnbg);color:var(--warn)}
+input[type=checkbox]{width:17px;height:17px;padding:0}
+@media(max-width:600px){main{padding:12px}.two{grid-template-columns:1fr}#status{margin-left:0}}
 </style>
 </head>
 <body>
-<h1 id="head"></h1>
-<div class="bar"><button class="tab" data-j="nonhaz">Non Haz</button><button class="tab" data-j="haz">Haz (B3)</button></div>
+<header>
+  <h1 id="head"></h1>
+  <div class="bar"><button class="tab" data-j="nonhaz">Non Haz</button><button class="tab" data-j="haz">Haz (B3)</button></div>
+</header>
+<main>
 <div class="bar">
   <label>Berdasarkan <select id="basis"></select></label>
-  <button id="prev">Sebelumnya</button>
-  <input type="date" id="date">
-  <button id="next">Berikutnya</button>
+  <button id="prev">Sebelumnya</button><input type="date" id="date"><button id="next">Berikutnya</button>
   <button id="reload">Muat ulang data</button>
   <span id="status" role="status"></span>
 </div>
-<div id="limit" class="msg"></div>
-<div id="days"></div>
+<div id="limit"></div>
 <h2 id="title"></h2>
 <div id="sum"></div>
-<div class="bar">
-  <input id="q" placeholder="Cari limbah, nopol, manifest">
-  <label><input type="checkbox" id="only"> Hanya yang bermasalah</label>
-  <button id="csv">Unduh CSV hari ini</button>
+<section class="card"><h2>Berat harian bulan ini (ton). Klik batang untuk memilih tanggal</h2><div id="days"></div></section>
+<div class="two">
+  <section class="card"><h2 id="gtitle"></h2><div id="grp"></div></section>
+  <section class="card"><h2>Tujuan pengelolaan</h2><div id="fac"></div></section>
 </div>
-<div class="wrap"><table id="tbl"></table></div>
-<h2 id="gtitle"></h2>
-<div class="wrap"><table id="grp"></table></div>
+<section class="card">
+  <div class="bar"><input id="q" placeholder="Cari limbah, nopol, manifest"><label><input type="checkbox" id="only"> Hanya yang bermasalah</label><button id="csv">Unduh CSV hari ini</button></div>
+  <div class="wrap"><table id="tbl"></table></div>
+</section>
+</main>
 
 <script>
 const API='https://script.google.com/macros/s/AKfycbwi4tHxDq3TJchTp_mTn397Xzk5-NnZf7Rp7g9Vpf7qJuRxZIt5MU9nPmHKGpf7tKRHgg/exec';
@@ -164,7 +187,7 @@ function draw(pick){
   const tot=a=>a.reduce((s,r)=>s+(num(r.Weight_Kg)||0),0);
   const month=dates.filter(d=>d.slice(0,7)===cur.slice(0,7));
   const max=Math.max(1,...month.map(d=>tot(by[d])));
-  $('days').innerHTML=month.map(d=>`<button class="day ${by[d].some(r=>r._err.length)?'flag':''} ${d===cur?'on':''}" data-d="${d}" title="${by[d].length} baris, ${fmt(tot(by[d]))} kg"><i style="height:${Math.max(3,tot(by[d])/max*55)}px"></i>${+d.slice(8)}</button>`).join('');
+  $('days').innerHTML=month.map(d=>`<button class="day ${by[d].some(r=>r._err.length)?'flag':''} ${d===cur?'on':''}" data-d="${d}" title="${by[d].length} baris, ${fmt(tot(by[d]))} kg"><small>${fmt(tot(by[d])/1000,0)}</small><i style="height:${Math.max(3,tot(by[d])/max*120)}px"></i>${+d.slice(8)}</button>`).join('');
   const day=by[cur]||[];
   $('title').textContent=cur?new Date(cur+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Belum ada data';
   const stat=(v,l)=>`<div><b>${v}</b>${l}</div>`;
@@ -172,11 +195,17 @@ function draw(pick){
   const q=$('q').value.toLowerCase();
   shown=day.filter(r=>(!$('only').checked||r._err.length)&&COLS.map(c=>r[c]).join(' ').toLowerCase().includes(q));
   $('tbl').innerHTML='<tr><th>Cek</th>'+(jenis==='haz'?'<th>Cek Pengeluaran</th>':'')+'<th>Baris</th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>Catatan</th></tr>'+
-    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td><input type="checkbox" data-i="${i}" aria-label="Sudah dicek" ${done[r._key]?'checked':''}><br><small>${esc(done[r._key]||'')}</small></td>${jenis==='haz'?`<td class="${r.Manifest&&r.Vehicle_ID?'':'msg'}">${keluar(r)}</td>`:''}<td>${r._row}</td>`+
+    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td><input type="checkbox" data-i="${i}" aria-label="Sudah dicek" ${done[r._key]?'checked':''}><br><small>${esc(done[r._key]||'')}</small></td>${jenis==='haz'?`<td><span class="pill ${r.Manifest&&r.Vehicle_ID?'':'no'}">${keluar(r)}</span></td>`:''}<td>${r._row}</td>`+
       COLS.map(c=>`<td class="${/Kg|Ton/.test(c)?'n':''}">${esc(r[c]||'')}</td>`).join('')+`<td class="msg">${esc(r._err.join(', '))}</td></tr>`).join('')||'<tr><td colspan="20">Tidak ada data untuk pilihan ini.</td></tr>');
-  const g={};
-  day.forEach(r=>(g[r[C.group]||'(kosong)']=g[r[C.group]||'(kosong)']||[]).push(r));
-  $('grp').innerHTML='<tr><th>'+C.group+'</th><th class="n">Baris</th><th class="n">Kg</th></tr>'+Object.keys(g).sort().map(k=>`<tr><td>${esc(k)}</td><td class="n">${g[k].length}</td><td class="n">${fmt(tot(g[k]))}</td></tr>`).join('');
+  const sumBy=k=>{const g={};day.forEach(r=>{const n=r[k]||'(kosong)';g[n]=(g[n]||0)+(num(r.Weight_Kg)||0)});return Object.entries(g).sort((a,b)=>b[1]-a[1])};
+  const g=sumBy(C.group), top=g.length?g[0][1]||1:1;
+  $('grp').innerHTML=g.map(([k,v])=>`<div class="row"><span title="${esc(k)}">${esc(k)}</span><div class="track"><i style="width:${v/top*100}%"></i></div><b>${fmt(v)} kg</b></div>`).join('')||'Tidak ada data.';
+  let f=sumBy('Disposal_Facility');
+  if(f.length>5)f=[...f.slice(0,4),['Lainnya',f.slice(4).reduce((s,x)=>s+x[1],0)]];
+  const col=['var(--acc)','var(--c2)','var(--c3)','var(--c4)','var(--mut)'], all=tot(day)||1;
+  let at=0;
+  const seg=f.map((x,i)=>{const a=at;at+=x[1]/all*100;return `${col[i]} ${a}% ${at}%`}).join(',');
+  $('fac').innerHTML=f.length?`<div class="donut" style="background:conic-gradient(${seg})"></div><div class="key">${f.map((x,i)=>`<div><i style="background:${col[i]}"></i>${esc(x[0])}: <b>${fmt(x[1]/all*100,1)}%</b></div>`).join('')}</div>`:'Tidak ada data.';
 }
 function step(n){
   const b=$('basis').value, d=[...new Set(rows.map(r=>iso(r[b])).filter(Boolean))].sort();
