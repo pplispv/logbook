@@ -57,6 +57,7 @@ input[type=checkbox]{width:18px;height:18px}
 <div class="wrap"><table id="grp"></table></div>
 
 <script>
+const API='https://script.google.com/macros/s/AKfycbx8Qilyrddfdb1E5eS5U37wuP_uG1XScaNlff3gOX8_MzaL9ao1mGDe_mLOsgFBlF4OHg/exec';
 const COLS=['Waste_Name','Weight_Kg','Qty_Ton','Source','Manifest','No_BA','Disposal_Facility','Treatment','Vehicle_ID','Customs','Remarks'];
 const $=id=>document.getElementById(id);
 let rows=[], cur='', shown=[], done={};
@@ -84,9 +85,19 @@ function check(r){
   if(r.Waste_Name&&r.Waste_Contract&&!r.Waste_Name.startsWith(r.Waste_Contract))e.push('Nama limbah beda dengan kontrak');
   return e;
 }
-function load(){
+async function api(data){
+  let pin=sessionStorage.getItem('pin'), nama=localStorage.getItem('nama');
+  if(!pin){pin=prompt('Kata sandi');if(!pin)throw new Error('Kata sandi belum diisi');sessionStorage.setItem('pin',pin)}
+  if(data.action==='check'&&!nama){nama=prompt('Nama pemeriksa');if(!nama)throw new Error('Nama belum diisi');localStorage.setItem('nama',nama)}
+  const res=await fetch(API,{method:'POST',body:JSON.stringify({...data,pin,nama})});
+  const out=await res.json();
+  if(out.error){if(out.error==='Kata sandi salah')sessionStorage.removeItem('pin');throw new Error(out.error)}
+  return out;
+}
+async function load(){
   $('status').textContent='Memuat data…';
-  google.script.run.withSuccessHandler(res=>{
+  try{
+    const res=await api({action:'data'});
     const head=res.values[0].map(h=>h.trim()), seen={};
     done=res.done;
     rows=res.values.slice(1).map((a,n)=>{const r={_row:n+2};head.forEach((h,j)=>{if(h)r[h]=(a[j]||'').trim()});return r})
@@ -99,7 +110,7 @@ function load(){
     rows.forEach(r=>{if(seen[r._base]>1)r._err.push('Kemungkinan data ganda')});
     $('status').textContent=`${rows.length} baris, dimuat ${new Date().toLocaleTimeString('id-ID')}`;
     draw(true);
-  }).withFailureHandler(e=>{$('status').textContent='Data tidak bisa dimuat: '+e.message}).getData();
+  }catch(e){$('status').textContent='Data tidak bisa dimuat: '+e.message}
 }
 function draw(pick){
   const b=$('basis').value, by={};
@@ -136,14 +147,15 @@ $('reload').onclick=load;
 $('date').onchange=e=>{cur=e.target.value;draw()};
 $('basis').onchange=$('only').onchange=$('q').oninput=()=>draw();
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){cur=b.dataset.d;draw()}};
-$('tbl').onchange=e=>{
+$('tbl').onchange=async e=>{
   const box=e.target, r=shown[box.dataset.i];if(!r)return;
   box.disabled=true;$('status').textContent='Menyimpan…';
-  google.script.run.withSuccessHandler(v=>{
-    if(v)done[r._key]=v;else delete done[r._key];
-    $('status').textContent='Tersimpan';draw();
-  }).withFailureHandler(err=>{$('status').textContent='Gagal menyimpan: '+err.message;draw()})
-    .setCheck(r._key,box.checked,r._row);
+  try{
+    const out=await api({action:'check',key:r._key,checked:box.checked,row:r._row});
+    if(out.info)done[r._key]=out.info;else delete done[r._key];
+    $('status').textContent='Tersimpan';
+  }catch(err){$('status').textContent='Gagal menyimpan: '+err.message}
+  draw();
 };
 $('csv').onclick=()=>{
   const h=['Date_In','Date_Out',...COLS];
