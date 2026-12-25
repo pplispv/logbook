@@ -84,6 +84,21 @@ td small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
 .note{color:var(--warn);font-size:12px}
 tbody tr:hover{filter:brightness(.97)}
 @media(max-width:1000px){.wrap{overflow-x:auto}table{min-width:860px}}
+/* kolom sesuai spreadsheet: geser dalam kotak, Check dan Row tetap */
+.wrap{max-height:75vh;overflow:auto;cursor:grab;border:1px solid var(--line);border-radius:8px}
+.wrap::-webkit-scrollbar{width:14px;height:14px}
+.wrap::-webkit-scrollbar-thumb{background:var(--mut);border-radius:8px;border:3px solid var(--card)}
+table{border-collapse:separate;border-spacing:0;min-width:100%}
+th,td{white-space:nowrap;overflow-wrap:normal}
+.note{white-space:normal;min-width:200px}
+.chk{width:auto}
+th:nth-child(-n+2),td:nth-child(-n+2){position:sticky;left:0;background:var(--card);z-index:2}
+th:nth-child(1),td:nth-child(1){width:104px;min-width:104px;max-width:104px;white-space:normal}
+th:nth-child(2),td:nth-child(2){left:104px;border-right:1px solid var(--line)}
+th:nth-child(-n+2){z-index:3}
+tr.done td:nth-child(-n+2){background:var(--ok)}
+tr.flag td:nth-child(-n+2){background:var(--warnbg)}
+tbody tr:hover{filter:none}
 </style>
 </head>
 <body>
@@ -124,7 +139,7 @@ const J={
     cols:['Date_Maximum','Waste_Name','Waste_Code','Source','QTY','Packaging','Weight_Kg','Disposal_Facility','Manifest','Vehicle_ID','Customs','No Urut','Repacking'],
     key:['Date_Incoming','Date_Outgoing','Waste_Name','Weight_Kg','Source','No Urut','Manifest']}
 };
-let jenis='nonhaz';
+let jenis='nonhaz', heads=[];
 const $=id=>document.getElementById(id);
 let rows=[], cur='', shown=[], done={};
 
@@ -185,7 +200,7 @@ async function load(){
     const res=await api({action:'data',jenis:j});
     if(j!==jenis)return;
     const head=res.values[0].map(h=>h.trim()), seen={};
-    done=res.done;
+    done=res.done;heads=head.filter(Boolean);
     rows=res.values.slice(1).map((a,n)=>{const r={_row:res.headerRow+1+n};head.forEach((h,i)=>{if(h)r[h]=(a[i]||'').trim()});return r})
       .filter(r=>r[C.dates[0]]||r.Waste_Name||r.Weight_Kg);
     rows.forEach(r=>{
@@ -226,22 +241,13 @@ function draw(pick){
   $('sum').innerHTML=stat(day.length,'rows')+stat(fmt(tot(day)),'kg')+stat(fmt(tot(day)/1000,2),'ton')+stat(day.filter(r=>r._err.length).length,'with issues')+stat(day.filter(r=>done[r._key]).length+' / '+day.length,'checked');
   $('note').textContent=noDate.length?`${noDate.length} rows have no ${b} (rows ${noDate.slice(0,5).map(r=>r._row).join(', ')}${noDate.length>5?', and more':''})`:'';
   const q=$('q').value.toLowerCase();
-  shown=day.filter(r=>(!$('only').checked||r._err.length)&&COLS.map(c=>r[c]).join(' ').toLowerCase().includes(q));
+  shown=day.filter(r=>(!$('only').checked||r._err.length)&&heads.map(c=>r[c]).join(' ').toLowerCase().includes(q));
   const haz=jenis==='haz';
-  const two=(a,b)=>`<td>${esc(a||'-')}<small>${esc(b||'')}</small></td>`;
-  const tag=(l,v)=>v?`${l}: ${v}`:'';
-  const join=(...a)=>a.filter(Boolean).join(' | ');
-  const head=['Check',...(haz?['Shipment status']:[]),'Row','Waste','Weight',haz?'Packaging':'Source','Documents','Disposal',...(haz?[]:['Vehicle']),'Notes'];
-  $('tbl').innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+
-    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td class="chk"><input type="checkbox" data-i="${i}" aria-label="Checked" ${done[r._key]?'checked':''}><small>${esc(done[r._key]||'')}</small></td>`+
+  const head=['Check','Row',...(haz?['Shipment status']:[]),...heads,'Notes'];
+  $('tbl').innerHTML='<tr>'+head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+
+    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td class="chk"><input type="checkbox" data-i="${i}" aria-label="Checked" ${done[r._key]?'checked':''}><small>${esc(done[r._key]||'')}</small></td><td>${r._row}</td>`+
       (haz?`<td><span class="pill ${r.Manifest&&r.Vehicle_ID?'':'no'}">${keluar(r)}</span></td>`:'')+
-      `<td>${r._row}</td>`+
-      two(r.Waste_Name,haz?join(r.Waste_Code,r.Source):join(r.Customs,r.Remarks))+
-      `<td class="w"><b>${esc(r.Weight_Kg||'-')}</b> kg<small>${haz?esc(tag('Max date',r.Date_Maximum)):esc(r.Qty_Ton||'-')+' ton'}</small></td>`+
-      (haz?two(join(r.QTY,r.Packaging),join(r.Customs,tag('No',r['No Urut']),r.Repacking)):two(r.Source,''))+
-      two(r.Manifest,haz?r.Vehicle_ID:tag('BA',r.No_BA))+
-      two(r.Disposal_Facility,haz?'':r.Treatment)+
-      (haz?'':two(r.Vehicle_ID,''))+
+      heads.map(c=>`<td class="${/Kg|Ton|QTY/.test(c)?'n':''}">${esc(r[c]||'')}</td>`).join('')+
       `<td class="note">${esc(r._err.join(', '))}</td></tr>`).join('')||`<tr><td colspan="${head.length}">No data for this selection.</td></tr>`);
   const sumBy=k=>{const g={};day.forEach(r=>{const n=r[k]||'(blank)';g[n]=(g[n]||0)+(num(r.Weight_Kg)||0)});return Object.entries(g).sort((a,b)=>b[1]-a[1])};
   let g=sumBy(C.group);
@@ -263,6 +269,13 @@ function step(n){
   const t=n>0?d.find(x=>x>cur):d.filter(x=>x<cur).pop();
   if(t){cur=t;draw()}
 }
+const box=document.querySelector?.('.wrap');
+if(box){
+  let x=null,left=0;
+  box.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.target.tagName==='TD'&&e.offsetX>=0){x=e.clientX;left=box.scrollLeft}};
+  window.addEventListener('pointermove',e=>{if(x!==null)box.scrollLeft=left+x-e.clientX});
+  window.addEventListener('pointerup',()=>x=null);
+}
 $('prev').onclick=()=>step(-1);
 $('next').onclick=()=>step(1);
 $('reload').onclick=load;
@@ -281,7 +294,7 @@ $('tbl').onchange=async e=>{
   draw();
 };
 $('csv').onclick=()=>{
-  const h=[...J[jenis].dates.slice(0,2),...J[jenis].cols];
+  const h=heads;
   const lines=[[...h,'Checked_By',...(jenis==='haz'?['Shipment status']:[]),'Notes'],...shown.map(r=>[...h.map(c=>r[c]||''),done[r._key]||'Not yet',...(jenis==='haz'?[keluar(r)]:[]),r._err.join('; ')])];
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));
