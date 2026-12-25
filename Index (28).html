@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verifikasi Harian Logbook Non Haz</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2f0;--card:#fff;--ink:#14261f;--mut:#5b6e66;--line:#cfdad5;--acc:#0b6b50;--warn:#a33b12;--warnbg:#fdeee6;--ok:#e3f3ea}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a16;--card:#17251f;--ink:#e5efea;--mut:#98ada4;--line:#2d423a;--acc:#4cc79c;--warn:#ff9d73;--warnbg:#3a2117;--ok:#17392c}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px Barlow,system-ui,sans-serif}
+h1{font:600 26px 'Barlow Semi Condensed',sans-serif;margin:0}
+h2{font:600 18px 'Barlow Semi Condensed',sans-serif;margin:20px 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer}
+#status{color:var(--mut)}
+#days{display:flex;gap:3px;overflow-x:auto;padding-bottom:6px}
+.day{flex:0 0 44px;height:96px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:4px}
+.day i{width:18px;background:var(--acc);border-radius:2px}
+.day.flag{background:var(--warnbg)}
+.day.on{outline:3px solid var(--acc);outline-offset:-3px}
+#sum{display:flex;flex-wrap:wrap;gap:24px;background:var(--card);border-left:6px solid var(--acc);padding:12px 16px}
+#sum b{display:block;font:600 24px 'Barlow Semi Condensed',sans-serif}
+.wrap{overflow-x:auto;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500}
+.n{text-align:right}
+tr.flag{background:var(--warnbg)}
+tr.done{background:var(--ok)}
+.msg{color:var(--warn);font-size:13px;white-space:normal;min-width:180px}
+input[type=checkbox]{width:18px;height:18px}
+</style>
+</head>
+<body>
+<h1>Verifikasi harian logbook Non Haz</h1>
+<div class="bar">
+  <label>Berdasarkan <select id="basis"><option value="Date_In">Date_In</option><option value="Date_Out">Date_Out</option><option value="Date_Claim">Date_Claim</option></select></label>
+  <button id="prev">Sebelumnya</button>
+  <input type="date" id="date">
+  <button id="next">Berikutnya</button>
+  <button id="reload">Muat ulang data</button>
+  <span id="status" role="status"></span>
+</div>
+<div id="days"></div>
+<h2 id="title"></h2>
+<div id="sum"></div>
+<div class="bar">
+  <input id="q" placeholder="Cari limbah, nopol, manifest">
+  <label><input type="checkbox" id="only"> Hanya yang bermasalah</label>
+  <button id="csv">Unduh CSV hari ini</button>
+</div>
+<div class="wrap"><table id="tbl"></table></div>
+<h2>Total per kontrak limbah</h2>
+<div class="wrap"><table id="grp"></table></div>
+
+<script>
+const COLS=['Waste_Name','Weight_Kg','Qty_Ton','Source','Manifest','No_BA','Disposal_Facility','Treatment','Vehicle_ID','Customs','Remarks'];
+const $=id=>document.getElementById(id);
+let rows=[], cur='', shown=[], done={};
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=s=>{const t=String(s).replace(/,/g,'').trim();return t===''?NaN:Number(t)};
+const fmt=(n,d=0)=>n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,agu:8,sep:9,oct:10,okt:10,nov:11,dec:12,des:12};
+function iso(s){
+  s=String(s||'').trim();
+  if(/^\d{4}-\d\d-\d\d$/.test(s))return s;
+  const m=s.match(/^(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ](\d{4})$/);
+  const b=m&&MON[m[2].toLowerCase()];
+  return b?`${m[3]}-${String(b).padStart(2,'0')}-${m[1].padStart(2,'0')}`:'';
+}
+function check(r){
+  const e=[];
+  ['Date_In','Date_Out','Waste_Name','Weight_Kg','Disposal_Facility','Treatment','Vehicle_ID'].forEach(k=>{if(!r[k])e.push(k+' kosong')});
+  ['Date_In','Date_Out','Date_Claim'].forEach(k=>{if(r[k]&&!iso(r[k]))e.push('Format '+k+' tidak dikenali')});
+  const kg=num(r.Weight_Kg),ton=num(r.Qty_Ton);
+  if(r.Weight_Kg&&!(kg>0))e.push('Berat tidak valid');
+  if(kg>0&&!(Math.abs(kg/1000-ton)<0.0005))e.push('Qty_Ton tidak sama dengan Kg/1000');
+  if(iso(r.Date_In)&&iso(r.Date_Out)&&iso(r.Date_Out)<iso(r.Date_In))e.push('Date_Out sebelum Date_In');
+  if(/sludge/i.test(r.Waste_Name)){if(!r.Manifest)e.push('Manifest kosong');if(!r.No_BA)e.push('No_BA kosong')}
+  if(r.Waste_Name&&r.Waste_Contract&&!r.Waste_Name.startsWith(r.Waste_Contract))e.push('Nama limbah beda dengan kontrak');
+  return e;
+}
+function load(){
+  $('status').textContent='Memuat data…';
+  google.script.run.withSuccessHandler(res=>{
+    const head=res.values[0].map(h=>h.trim()), seen={};
+    done=res.done;
+    rows=res.values.slice(1).map((a,n)=>{const r={_row:n+2};head.forEach((h,j)=>{if(h)r[h]=(a[j]||'').trim()});return r})
+      .filter(r=>r.Date_In||r.Waste_Name||r.Weight_Kg);
+    rows.forEach(r=>{
+      r._err=check(r);
+      r._base=['Date_In','Date_Out','Waste_Name','Weight_Kg','Vehicle_ID','Manifest'].map(c=>r[c]).join('|');
+      seen[r._base]=(seen[r._base]||0)+1;r._key=r._base+'|'+seen[r._base];
+    });
+    rows.forEach(r=>{if(seen[r._base]>1)r._err.push('Kemungkinan data ganda')});
+    $('status').textContent=`${rows.length} baris, dimuat ${new Date().toLocaleTimeString('id-ID')}`;
+    draw(true);
+  }).withFailureHandler(e=>{$('status').textContent='Data tidak bisa dimuat: '+e.message}).getData();
+}
+function draw(pick){
+  const b=$('basis').value, by={};
+  rows.forEach(r=>{const d=iso(r[b]);if(d)(by[d]=by[d]||[]).push(r)});
+  const dates=Object.keys(by).sort();
+  const noDate=rows.filter(r=>!iso(r[b]));
+  if(pick&&!cur)cur=dates[dates.length-1]||'';
+  $('date').value=cur;
+  const tot=a=>a.reduce((s,r)=>s+(num(r.Weight_Kg)||0),0);
+  const month=dates.filter(d=>d.slice(0,7)===cur.slice(0,7));
+  const max=Math.max(1,...month.map(d=>tot(by[d])));
+  $('days').innerHTML=month.map(d=>`<button class="day ${by[d].some(r=>r._err.length)?'flag':''} ${d===cur?'on':''}" data-d="${d}" title="${by[d].length} baris, ${fmt(tot(by[d]))} kg"><i style="height:${Math.max(3,tot(by[d])/max*55)}px"></i>${+d.slice(8)}</button>`).join('');
+  const day=by[cur]||[];
+  $('title').textContent=cur?new Date(cur+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Belum ada data';
+  const stat=(v,l)=>`<div><b>${v}</b>${l}</div>`;
+  $('sum').innerHTML=stat(day.length,'baris')+stat(fmt(tot(day)),'kg')+stat(fmt(tot(day)/1000,2),'ton')+stat(day.filter(r=>r._err.length).length,'bermasalah')+stat(day.filter(r=>done[r._key]).length+' / '+day.length,'sudah dicek')+(noDate.length?stat(noDate.length,'baris tanpa tanggal (baris '+noDate.slice(0,5).map(r=>r._row).join(', ')+')'):'');
+  const q=$('q').value.toLowerCase();
+  shown=day.filter(r=>(!$('only').checked||r._err.length)&&COLS.map(c=>r[c]).join(' ').toLowerCase().includes(q));
+  $('tbl').innerHTML='<tr><th>Cek</th><th>Baris</th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>Catatan</th></tr>'+
+    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td><input type="checkbox" data-i="${i}" aria-label="Sudah dicek" ${done[r._key]?'checked':''}><br><small>${esc(done[r._key]||'')}</small></td><td>${r._row}</td>`+
+      COLS.map(c=>`<td class="${/Kg|Ton/.test(c)?'n':''}">${esc(r[c]||'')}</td>`).join('')+`<td class="msg">${esc(r._err.join(', '))}</td></tr>`).join('')||'<tr><td colspan="14">Tidak ada data untuk pilihan ini.</td></tr>');
+  const g={};
+  day.forEach(r=>(g[r.Waste_Contract||'(kosong)']=g[r.Waste_Contract||'(kosong)']||[]).push(r));
+  $('grp').innerHTML='<tr><th>Kontrak limbah</th><th class="n">Baris</th><th class="n">Kg</th></tr>'+Object.keys(g).sort().map(k=>`<tr><td>${esc(k)}</td><td class="n">${g[k].length}</td><td class="n">${fmt(tot(g[k]))}</td></tr>`).join('');
+}
+function step(n){
+  const b=$('basis').value, d=[...new Set(rows.map(r=>iso(r[b])).filter(Boolean))].sort();
+  const t=n>0?d.find(x=>x>cur):d.filter(x=>x<cur).pop();
+  if(t){cur=t;draw()}
+}
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('reload').onclick=load;
+$('date').onchange=e=>{cur=e.target.value;draw()};
+$('basis').onchange=$('only').onchange=$('q').oninput=()=>draw();
+$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){cur=b.dataset.d;draw()}};
+$('tbl').onchange=e=>{
+  const box=e.target, r=shown[box.dataset.i];if(!r)return;
+  box.disabled=true;$('status').textContent='Menyimpan…';
+  google.script.run.withSuccessHandler(v=>{
+    if(v)done[r._key]=v;else delete done[r._key];
+    $('status').textContent='Tersimpan';draw();
+  }).withFailureHandler(err=>{$('status').textContent='Gagal menyimpan: '+err.message;draw()})
+    .setCheck(r._key,box.checked,r._row);
+};
+$('csv').onclick=()=>{
+  const h=['Date_In','Date_Out',...COLS];
+  const lines=[[...h,'Sudah_Dicek','Catatan'],...shown.map(r=>[...h.map(c=>r[c]||''),done[r._key]||'Belum',r._err.join('; ')])];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));
+  a.download=`nonhaz_${cur}.csv`;a.click();
+};
+load();
+</script>
+</body>
+</html>
