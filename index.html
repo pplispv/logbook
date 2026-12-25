@@ -68,6 +68,22 @@ main>.bar{background:var(--card);border:1px solid var(--line);border-radius:10px
 .card h2{border-bottom:1px solid var(--line);padding-bottom:10px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}#sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){header{padding:14px 12px}#sum{grid-template-columns:repeat(2,minmax(0,1fr))}#sum div:last-of-type{grid-column:1/-1}}
+/* tabel tanpa geser samping, grafik tiga kolom */
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.two [hidden]{display:none}
+.row{grid-template-columns:1fr auto;gap:5px 10px;margin:12px 0}
+.row span{white-space:normal}
+.row .track{grid-column:1/-1;height:8px}
+.wrap{max-height:none;overflow:visible}
+th,td{padding:9px 8px;white-space:normal;vertical-align:top;overflow-wrap:anywhere}
+th{z-index:1;border-bottom:2px solid var(--line);overflow-wrap:normal}
+td{font-size:13px}
+td small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+.w,.chk+td{white-space:nowrap}
+.chk{width:92px}
+.note{color:var(--warn);font-size:12px}
+tbody tr:hover{filter:brightness(.97)}
+@media(max-width:1000px){.wrap{overflow-x:auto}table{min-width:860px}}
 </style>
 </head>
 <body>
@@ -90,6 +106,7 @@ main>.bar{background:var(--card);border:1px solid var(--line);border-radius:10px
 <div class="two">
   <section class="card"><h2 id="gtitle"></h2><div id="grp"></div></section>
   <section class="card"><h2>Disposal facility</h2><div id="fac"></div></section>
+  <section class="card" id="trc"><h2>Disposal treatment</h2><div id="trt"></div></section>
 </div>
 <section class="card">
   <div class="bar"><input id="q" placeholder="Search waste, vehicle, manifest"><label><input type="checkbox" id="only"> Issues only</label><button id="csv">Download today’s CSV</button></div>
@@ -210,14 +227,30 @@ function draw(pick){
   $('note').textContent=noDate.length?`${noDate.length} rows have no ${b} (rows ${noDate.slice(0,5).map(r=>r._row).join(', ')}${noDate.length>5?', and more':''})`:'';
   const q=$('q').value.toLowerCase();
   shown=day.filter(r=>(!$('only').checked||r._err.length)&&COLS.map(c=>r[c]).join(' ').toLowerCase().includes(q));
-  $('tbl').innerHTML='<tr><th>Check</th>'+(jenis==='haz'?'<th>Shipment status</th>':'')+'<th>Row</th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>Notes</th></tr>'+
-    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td><input type="checkbox" data-i="${i}" aria-label="Checked" ${done[r._key]?'checked':''}><br><small>${esc(done[r._key]||'')}</small></td>${jenis==='haz'?`<td><span class="pill ${r.Manifest&&r.Vehicle_ID?'':'no'}">${keluar(r)}</span></td>`:''}<td>${r._row}</td>`+
-      COLS.map(c=>`<td class="${/Kg|Ton/.test(c)?'n':''}">${esc(r[c]||'')}</td>`).join('')+`<td class="msg">${esc(r._err.join(', '))}</td></tr>`).join('')||'<tr><td colspan="20">No data for this selection.</td></tr>');
+  const haz=jenis==='haz';
+  const two=(a,b)=>`<td>${esc(a||'-')}<small>${esc(b||'')}</small></td>`;
+  const tag=(l,v)=>v?`${l}: ${v}`:'';
+  const join=(...a)=>a.filter(Boolean).join(' | ');
+  const head=['Check',...(haz?['Shipment status']:[]),'Row','Waste','Weight',haz?'Packaging':'Source','Documents','Disposal',...(haz?[]:['Vehicle']),'Notes'];
+  $('tbl').innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+
+    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td class="chk"><input type="checkbox" data-i="${i}" aria-label="Checked" ${done[r._key]?'checked':''}><small>${esc(done[r._key]||'')}</small></td>`+
+      (haz?`<td><span class="pill ${r.Manifest&&r.Vehicle_ID?'':'no'}">${keluar(r)}</span></td>`:'')+
+      `<td>${r._row}</td>`+
+      two(r.Waste_Name,haz?join(r.Waste_Code,r.Source):join(r.Customs,r.Remarks))+
+      `<td class="w"><b>${esc(r.Weight_Kg||'-')}</b> kg<small>${haz?esc(tag('Max date',r.Date_Maximum)):esc(r.Qty_Ton||'-')+' ton'}</small></td>`+
+      (haz?two(join(r.QTY,r.Packaging),join(r.Customs,tag('No',r['No Urut']),r.Repacking)):two(r.Source,''))+
+      two(r.Manifest,haz?r.Vehicle_ID:tag('BA',r.No_BA))+
+      two(r.Disposal_Facility,haz?'':r.Treatment)+
+      (haz?'':two(r.Vehicle_ID,''))+
+      `<td class="note">${esc(r._err.join(', '))}</td></tr>`).join('')||`<tr><td colspan="${head.length}">No data for this selection.</td></tr>`);
   const sumBy=k=>{const g={};day.forEach(r=>{const n=r[k]||'(blank)';g[n]=(g[n]||0)+(num(r.Weight_Kg)||0)});return Object.entries(g).sort((a,b)=>b[1]-a[1])};
   let g=sumBy(C.group);
   if(g.length>8)g=[...g.slice(0,7),['Others',g.slice(7).reduce((s,x)=>s+x[1],0)]];
   const top=Math.max(1,...g.map(x=>x[1]));
-  $('grp').innerHTML=g.map(([k,v])=>`<div class="row"><span title="${esc(k)}">${esc(k)}</span><div class="track"><i style="width:${v/top*100}%"></i></div><b>${fmt(v)} kg</b></div>`).join('')||'No data.';
+  $('grp').innerHTML=g.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${fmt(v)} kg</b><div class="track"><i style="width:${v/top*100}%"></i></div></div>`).join('')||'No data.';
+  $('trc').hidden=!rows.some(r=>r.Treatment);
+  const t=sumBy('Treatment'), tmax=Math.max(1,...t.map(x=>x[1]));
+  $('trt').innerHTML=t.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${fmt(v)} kg</b><div class="track"><i style="width:${v/tmax*100}%;background:var(--c2)"></i></div></div>`).join('')||'No data.';
   let f=sumBy('Disposal_Facility');
   if(f.length>5)f=[...f.slice(0,4),['Others',f.slice(4).reduce((s,x)=>s+x[1],0)]];
   const col=['var(--acc)','var(--c2)','var(--c3)','var(--c4)','var(--mut)'], all=tot(day)||1;
