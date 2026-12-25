@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PTFI Logbook Daily Verification</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--ink:#132238;--mut:#64748b;--line:#e3e8ef;--nav:#0f2a47;--acc:#1d5fa7;--warn:#b45309;--warnbg:#fef3e2;--ok:#e8f5ee;--c2:#2a9d8f;--c3:#e9a23b;--c4:#8b6fc0}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c1420;--card:#141f2f;--ink:#e6edf6;--mut:#93a4bb;--line:#26354a;--nav:#09101a;--acc:#5b9bdf;--warn:#f5b35c;--warnbg:#38290f;--ok:#14342a}}
+:root{color-scheme:only light;--bg:#f4f6f9;--card:#fff;--ink:#132238;--mut:#64748b;--line:#e3e8ef;--nav:#0f2a47;--acc:#1d5fa7;--warn:#b45309;--warnbg:#fef3e2;--ok:#e8f5ee;--c2:#2a9d8f;--c3:#e9a23b;--c4:#8b6fc0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header{background:var(--nav);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
@@ -76,6 +76,21 @@ input[type=checkbox]{width:17px;height:17px;padding:0}
 }
 .hint{display:none;color:var(--mut);font-size:12px;margin:10px 0 0}
 @media(max-width:700px){.hint{display:block}}
+/* HP: netral dan bersih, satu warna aksen */
+@media(max-width:700px){
+  :root{--bg:#f7f7f8;--card:#fff;--ink:#18181b;--mut:#71717a;--line:#ececef;--nav:#18181b;--acc:#2563eb;--warn:#a16207;--warnbg:#fefce8;--ok:#f1f5f9;--c2:#64748b;--c3:#94a3b8;--c4:#cbd5e1}
+  header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+  .tab{color:var(--mut);border-color:var(--line)}
+  .tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .card,#sum div,main>.bar{box-shadow:none;border-color:var(--line);border-radius:12px}
+  #sum div{border-top-width:1px;border-top-color:var(--line)}
+  tr.done,tr.flag{background:none}
+  tr.done{box-shadow:inset 3px 0 #22c55e}
+  tr.flag{box-shadow:inset 3px 0 #eab308}
+  input[type=checkbox]{accent-color:var(--acc)}
+  .pill{background:#f4f4f5;color:#3f3f46}
+  .pill.no{background:var(--warnbg);color:var(--warn)}
+}
 </style>
 </head>
 <body>
