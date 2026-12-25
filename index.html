@@ -91,6 +91,11 @@ input[type=checkbox]{width:17px;height:17px;padding:0}
   .pill{background:#f4f4f5;color:#3f3f46}
   .pill.no{background:var(--warnbg);color:var(--warn)}
 }
+.two [hidden]{display:none}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#trt .row{grid-template-columns:1fr auto;gap:5px 10px;margin:12px 0}
+#trt .row span{white-space:normal}
+#trt .track{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -112,6 +117,7 @@ input[type=checkbox]{width:17px;height:17px;padding:0}
 <div class="two">
   <section class="card"><h2 id="gtitle"></h2><div id="grp"></div></section>
   <section class="card"><h2>Disposal facility</h2><div id="fac"></div></section>
+  <section class="card" id="trc"><h2>Disposal treatment</h2><div id="trt"></div></section>
 </div>
 <section class="card">
   <div class="bar"><input id="q" placeholder="Search waste, vehicle, manifest"><label><input type="checkbox" id="only"> Issues only</label><button id="csv">Download today’s CSV</button></div>
@@ -238,6 +244,9 @@ function draw(pick){
   const sumBy=k=>{const g={};day.forEach(r=>{const n=r[k]||'(blank)';g[n]=(g[n]||0)+(num(r.Weight_Kg)||0)});return Object.entries(g).sort((a,b)=>b[1]-a[1])};
   const g=sumBy(C.group), top=g.length?g[0][1]||1:1;
   $('grp').innerHTML=g.map(([k,v])=>`<div class="row"><span title="${esc(k)}">${esc(k)}</span><div class="track"><i style="width:${v/top*100}%"></i></div><b>${fmt(v)} kg</b></div>`).join('')||'No data.';
+  $('trc').hidden=!rows.some(r=>r.Treatment);
+  const t=sumBy('Treatment'), tmax=Math.max(1,...t.map(x=>x[1]));
+  $('trt').innerHTML=t.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${fmt(v)} kg</b><div class="track"><i style="width:${v/tmax*100}%"></i></div></div>`).join('')||'No data.';
   let f=sumBy('Disposal_Facility');
   if(f.length>5)f=[...f.slice(0,4),['Others',f.slice(4).reduce((s,x)=>s+x[1],0)]];
   const col=['var(--acc)','var(--c2)','var(--c3)','var(--c4)','var(--mut)'], all=tot(day)||1;
