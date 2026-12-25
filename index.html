@@ -101,6 +101,7 @@ function checkHaz(r){
   if(r.Waste_Name&&r.Waste_Type&&!r.Waste_Name.startsWith(r.Waste_Type))e.push('Nama limbah beda dengan Waste_Type');
   return e;
 }
+const keluar=r=>r.Manifest&&r.Vehicle_ID?'Sudah Dikeluarkan':'Belum dikeluarkan';
 function check(r){
   const e=[];
   ['Date_In','Date_Out','Waste_Name','Weight_Kg','Disposal_Facility','Treatment','Vehicle_ID'].forEach(k=>{if(!r[k])e.push(k+' kosong')});
@@ -170,8 +171,8 @@ function draw(pick){
   $('sum').innerHTML=stat(day.length,'baris')+stat(fmt(tot(day)),'kg')+stat(fmt(tot(day)/1000,2),'ton')+stat(day.filter(r=>r._err.length).length,'bermasalah')+stat(day.filter(r=>done[r._key]).length+' / '+day.length,'sudah dicek')+(noDate.length?stat(noDate.length,'baris tanpa tanggal (baris '+noDate.slice(0,5).map(r=>r._row).join(', ')+')'):'');
   const q=$('q').value.toLowerCase();
   shown=day.filter(r=>(!$('only').checked||r._err.length)&&COLS.map(c=>r[c]).join(' ').toLowerCase().includes(q));
-  $('tbl').innerHTML='<tr><th>Cek</th><th>Baris</th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>Catatan</th></tr>'+
-    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td><input type="checkbox" data-i="${i}" aria-label="Sudah dicek" ${done[r._key]?'checked':''}><br><small>${esc(done[r._key]||'')}</small></td><td>${r._row}</td>`+
+  $('tbl').innerHTML='<tr><th>Cek</th>'+(jenis==='haz'?'<th>Cek Pengeluaran</th>':'')+'<th>Baris</th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'<th>Catatan</th></tr>'+
+    (shown.map((r,i)=>`<tr class="${done[r._key]?'done':r._err.length?'flag':''}"><td><input type="checkbox" data-i="${i}" aria-label="Sudah dicek" ${done[r._key]?'checked':''}><br><small>${esc(done[r._key]||'')}</small></td>${jenis==='haz'?`<td class="${r.Manifest&&r.Vehicle_ID?'':'msg'}">${keluar(r)}</td>`:''}<td>${r._row}</td>`+
       COLS.map(c=>`<td class="${/Kg|Ton/.test(c)?'n':''}">${esc(r[c]||'')}</td>`).join('')+`<td class="msg">${esc(r._err.join(', '))}</td></tr>`).join('')||'<tr><td colspan="20">Tidak ada data untuk pilihan ini.</td></tr>');
   const g={};
   day.forEach(r=>(g[r[C.group]||'(kosong)']=g[r[C.group]||'(kosong)']||[]).push(r));
@@ -201,7 +202,7 @@ $('tbl').onchange=async e=>{
 };
 $('csv').onclick=()=>{
   const h=[...J[jenis].dates.slice(0,2),...J[jenis].cols];
-  const lines=[[...h,'Sudah_Dicek','Catatan'],...shown.map(r=>[...h.map(c=>r[c]||''),done[r._key]||'Belum',r._err.join('; ')])];
+  const lines=[[...h,'Sudah_Dicek',...(jenis==='haz'?['Cek Pengeluaran']:[]),'Catatan'],...shown.map(r=>[...h.map(c=>r[c]||''),done[r._key]||'Belum',...(jenis==='haz'?[keluar(r)]:[]),r._err.join('; ')])];
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));
   a.download=`${jenis}_${cur}.csv`;a.click();
